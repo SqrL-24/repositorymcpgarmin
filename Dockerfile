@@ -6,7 +6,7 @@ WORKDIR /app
 
 # Install uv for faster dependency management
 # https://github.com/astral-sh/uv
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /usr/local/bin/uv
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
@@ -14,13 +14,13 @@ ENV PYTHONUNBUFFERED=1 \
     UV_SYSTEM_PYTHON=1
 
 # Copy dependency files and README first for better layer caching
-COPY pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md ./
 
 # Copy the application source code (needed for editable install)
 COPY src/ ./src/
 
 # Install dependencies using uv
-RUN uv pip install -e .
+RUN uv sync --frozen --no-dev
 
 # Copy test files (optional, for testing in container)
 COPY tests/ ./tests/
@@ -35,6 +35,7 @@ RUN mkdir -p /root/.garminconnect && \
 # EXPOSE 8000
 
 # Set the entrypoint to run the MCP server
+ENV PATH="/app/.venv/bin:$PATH"
 ENTRYPOINT ["garmin-mcp"]
 
 # Health check (optional - adjust based on your needs)
